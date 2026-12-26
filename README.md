@@ -14,6 +14,7 @@ Commissioning scripts for a group of three data centre CRAHs, run against real P
 
 - **Utility loss with a 10 s generator start:** the cold aisle peaked at 26.2 °C and all three units were running 17 s after supply return.
 - **Same event with one failed CRAH:** peak of 27.4 °C, against an event limit of 32 °C.
+- **CODESYS check:** the same code built with 0 errors and 0 warnings, and the utility loss gave the same peak of 26.2 °C. See the [CODESYS record](results/codesys-run-01.md).
 - **Defect found and corrected:** a unit with a stuck valve kept heating the cold aisle.
 - **Open issue:** with a 45 s generator start the aisle reaches 32.8 °C. This needs a design decision, not a code change.
 
@@ -41,10 +42,13 @@ python tests/run_all.py my-run
 python sim/hmi.py
 ```
 
+To use CODESYS, open a project and execute `codesys/import_st.py`. If the project has no `PLC_PRG`, as in Altus MasterTool, add `PRG_PLANT` and `PRG_CRAH` to the main task in that order. Set the task to 100 ms.
+
 ![Operator screen during a utility loss](docs/img/operator-screen.png)
 
 ## Limits
 
-- The code was tested with the small Structured Text runtime in `sim/`. **It has not been compiled or run in CODESYS yet**, and the import script is untested.
+- The full set of scripts ran in the small Structured Text runtime in `sim/`. In CODESYS, **only the utility loss script (L5-01) was run**, in simulation mode.
+- The CODESYS check used Altus MasterTool, an OEM version. A standard CODESYS installation and a physical PLC were not tested.
 - The plant is a simplified heat balance with assumed values. It is good for testing control logic and sequences, not for sizing equipment.
 - Tests ran automatically and were not witnessed. Factory and site checks are marked as not executed.

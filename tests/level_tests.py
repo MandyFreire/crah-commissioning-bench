@@ -396,6 +396,26 @@ def l4_08(b):
     b.check("A3", b.unit(1).xAvailable, b.unit(1).xAvailable)
 
 
+@test("L4-09", "Chilled water failure", "Prove that losing cooling on every unit does not stop the group.",
+      [NORMAL], ["Fail the chiller with the chilled water already at 22 °C", "Observe for 20 min"],
+      {"A1": "High supply temperature alarm on both duty units", "A2": "Never fewer than two units running after the alarms",
+       "A3": "All three units running at the end"})
+def l4_09(b):
+    b.settle()
+    b.sim.xChillerFail = True
+    b.sim.rChwSupply = 22.0
+    low, alarms = [3], set()
+
+    def watch():
+        alarms.update(i for i in UNITS if b.unit(i).xAlmSupplyHigh)
+        if alarms >= {1, 2}:
+            low[0] = min(low[0], b.states().count(RUNNING))
+    b.run(1200, watch)
+    b.check("A1", f"alarms on units {sorted(alarms)}", alarms >= {1, 2})
+    b.check("A2", f"minimum {low[0]}", low[0] >= 2)
+    b.check("A3", f"states {b.states()}", b.states() == [RUNNING] * 3)
+
+
 # ---------------------------------------------------------------- Level 5
 def outage(b, seconds, watch=None):
     """Runs a power event and returns peak, recovery time, start times and states seen."""

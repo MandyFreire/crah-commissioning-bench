@@ -181,3 +181,25 @@ Tested by: ____________  Witnessed by: ____________  Date: ____________
 | A3 | Unit 1 available again after the reset | | | |
 
 Tested by: ____________  Witnessed by: ____________  Date: ____________
+
+## L4-09 Chilled water failure
+
+**Purpose:** Prove that losing cooling on every unit does not stop the group.  
+**Where:** Simulator
+
+**Preconditions**
+
+- Normal operation settled for 20 min: 300 kW, units 1 and 2 on duty, unit 3 on standby
+
+**Steps**
+
+1. Fail the chiller with the chilled water already at 22 °C
+2. Observe for 20 min
+
+| # | Acceptance criterion | Measured | Pass / Fail | Evidence |
+|---|---|---|---|---|
+| A1 | High supply temperature alarm on both duty units | | | |
+| A2 | Never fewer than two units running after the alarms | | | |
+| A3 | All three units running at the end | | | |
+
+Tested by: ____________  Witnessed by: ____________  Date: ____________

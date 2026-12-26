@@ -9,6 +9,7 @@ VAR
 END_VAR
 FOR i := 1 TO 3 DO
     fbGroup.axAvailable[i] := fbUnit[i].xAvailable;
+    fbGroup.axDegraded[i] := fbUnit[i].xDegraded;
     fbGroup.axPowerEvent[i] := fbUnit[i].xPowerEvent;
     fbGroup.axRunning[i] := fbUnit[i].iState = 3;
 END_FOR

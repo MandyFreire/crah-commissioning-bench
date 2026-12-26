@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>CRAH test bench</title>
+<style>
+body{margin:0;padding:20px;background:#eceeef;color:#22282c;font:14px/1.4 system-ui,sans-serif}
+main{max-width:1080px;margin:auto}
+h1{font-size:18px;margin:0 0 14px}
+h2{font-size:15px;margin:0}
+.row{display:grid;gap:12px;margin-bottom:12px}
+.kpi{grid-template-columns:repeat(4,1fr)}
+.units{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.box{background:#fff;border:1px solid #cdd3d6;border-radius:4px;padding:12px}
+.kpi span{display:block;color:#5c676d;font-size:12px}
+.kpi b{font-size:21px;font-variant-numeric:tabular-nums}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+dl{display:grid;grid-template-columns:1fr auto;margin:0 0 8px;font-variant-numeric:tabular-nums}
+dt{color:#5c676d}dd{margin:0;text-align:right}
+.alarm{min-height:20px;color:#a31515;font-weight:600}
+.buttons{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid #97a2a8;border-radius:3px;background:#f6f7f8;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#a31515;border-color:#a31515;color:#fff}
+button:focus-visible{outline:2px solid #1b64be;outline-offset:1px}
+@media(max-width:600px){.kpi{grid-template-columns:repeat(2,1fr)}}
+svg{display:block;width:100%;height:190px}
+.note{color:#5c676d;font-size:12px}
+</style></head><body><main>
+<h1>CRAH test bench: simulated plant, live PLC logic</h1>
+<div class="row kpi" id="kpi"></div>
+<div class="row"><div class="box"><div class="head"><h2>Cold aisle, last 5 minutes (°C)</h2><span class="note">Lines at 27 °C and 32 °C</span></div>
+<svg id="trend" viewBox="0 0 1000 190" preserveAspectRatio="none" role="img" aria-label="Cold aisle temperature trend"></svg></div></div>
+<div class="row units" id="units"></div>
+<div class="box"><div class="head"><h2>Site</h2></div><div class="buttons" id="site"></div></div>
+</main><script>
+const SITE={xUtilityOk:"Utility lost",xGenFail:"Generator inhibited",xChillerFail:"Chiller failed",xFireInject:"Fire stop"};
+const UNIT={axFeederOpen:"Feeder open",axFanSeized:"Fan seized",axDriveFault:"Drive fault",axLeakInject:"Leak",axSensorFail:"Sensor failed",axValveStuck:"Valve stuck"};
+const $=id=>document.getElementById(id);
+const send=c=>fetch("/cmd",{method:"POST",body:JSON.stringify(c)}).then(tick);
+function button(text,cmd){const b=document.createElement("button");b.textContent=text;b.onclick=()=>send(cmd);return b}
+const site={},units=[];
+for(const k in SITE){site[k]=button(SITE[k],{name:k});$("site").append(site[k])}
+$("site").append(button("Reset trips",{name:"reset"}),button("Load 150 kW",{name:"load",value:150}),button("Load 300 kW",{name:"load",value:300}));
+for(let i=1;i<4;i++){const d=document.createElement("div");d.className="box";
+ d.innerHTML=`<div class="head"><h2>CRAH-${i}</h2><b></b></div><dl><dt>Fan speed</dt><dd></dd><dt>Valve</dt><dd></dd><dt>Supply air</dt><dd></dd></dl><div class="alarm"></div><div class="buttons"></div>`;
+ const f={};for(const k in UNIT){f[k]=button(UNIT[k],{name:k,unit:i});d.lastChild.append(f[k])}
+ $("units").append(d);units.push({state:d.querySelector("b"),dd:d.querySelectorAll("dd"),alarm:d.querySelector(".alarm"),f})}
+async function tick(){const s=await(await fetch("/state")).json();
+ $("kpi").innerHTML=[["Cold aisle",s.cold.toFixed(1)+" °C"],["Hot aisle",s.hot.toFixed(1)+" °C"],["Floor pressure",s.dp.toFixed(1)+" Pa"],["Chilled water",s.chw.toFixed(1)+" °C"],["IT load",s.load+" kW"],["Supply",s.source],["Chiller",s.chiller?"On":"Off"],["Mode",s.recovery?"Recovery":"Normal"]].map(([a,b])=>`<div class="box"><span>${a}</span><b>${b}</b></div>`).join("");
+ for(const k in SITE)site[k].setAttribute("aria-pressed",k=="xUtilityOk"?!s.flags[k]:s.flags[k]);
+ s.units.forEach((u,i)=>{const e=units[i];e.state.textContent=u.state;[u.fan.toFixed(0)+" %",u.valve.toFixed(0)+" %",u.supply.toFixed(1)+" °C"].forEach((t,j)=>e.dd[j].textContent=t);e.alarm.textContent=u.alarms.join(", ");for(const k in UNIT)e.f[k].setAttribute("aria-pressed",u.flags[k])});
+ const hist=s.history;
+ const top=Math.max(35,...hist.map(p=>p[1]+1)),y=v=>185-(v-18)/(top-18)*180;
+ $("trend").innerHTML=[27,32].map(v=>`<line x1="0" x2="1000" y1="${y(v)}" y2="${y(v)}" stroke="#97a2a8" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>`).join("")+`<polyline fill="none" stroke="#1b64be" stroke-width="2" vector-effect="non-scaling-stroke" points="${hist.map(p=>(1000-(s.t-p[0])/300*1000).toFixed(1)+","+y(p[1]).toFixed(1)).join(" ")}"/>`}
+setInterval(tick,500);tick();
+</script></body></html>

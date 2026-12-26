@@ -32,6 +32,7 @@ VAR_OUTPUT
     xAlmSupplyHigh  : BOOL;
     xAlmFilter      : BOOL;
     xAlmPower       : BOOL;
+    xDegraded       : BOOL;   (* ran without cooling, latched until reset *)
 END_VAR
 VAR CONSTANT
     OFF             : INT := 0;
@@ -48,6 +49,7 @@ VAR RETAIN
     xTripFan        : BOOL;
     xTripLeak       : BOOL;
     xTripFire       : BOOL;
+    xCoolingLost    : BOOL;
     rValveHold      : REAL := 50.0;
 END_VAR
 VAR
@@ -73,6 +75,7 @@ IF rtReset.Q THEN
     xTripFan := FALSE;
     xTripLeak := FALSE;
     xTripFire := FALSE;
+    xCoolingLost := FALSE;
 END_IF
 tonFanProof(IN := xFanCmd AND xPowerOk AND NOT xFanRunFb, PT := T#10S);
 (* The fault relay drops out with the drive supply, so it is only read on a stable supply *)
@@ -178,6 +181,10 @@ END_IF
 tonSupplyHigh(IN := (iState = RUNNING) AND NOT xAlmSensor AND (rSupplyTemp > rSupplySP + 4.0), PT := T#120S);
 tonFilter(IN := rFilterDP > 250.0, PT := T#10S);
 xAlmSupplyHigh := tonSupplyHigh.Q;
+IF xAlmSupplyHigh THEN
+    xCoolingLost := TRUE;
+END_IF
+xDegraded := xCoolingLost;
 xAlmFilter := tonFilter.Q;
 xAlmFan := xTripFan;
 xAlmLeak := xTripLeak;

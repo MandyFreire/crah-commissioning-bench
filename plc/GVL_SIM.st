@@ -13,6 +13,7 @@ VAR_GLOBAL
     axFilterDirty   : ARRAY[1..3] OF BOOL;
     axValveStuck    : ARRAY[1..3] OF BOOL;
     xFireInject     : BOOL;
+    xChillerFail    : BOOL;
     (* Plant state, for trending *)
     xBusOk          : BOOL := TRUE;
     iSource         : INT := 1;        (* 0 none, 1 utility, 2 generator *)

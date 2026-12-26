@@ -1,6 +1,7 @@
 FUNCTION_BLOCK FB_CRAH_Group
 VAR_INPUT
     axAvailable     : ARRAY[1..3] OF BOOL;
+    axDegraded      : ARRAY[1..3] OF BOOL;   (* units that run without cooling *)
     axPowerEvent    : ARRAY[1..3] OF BOOL;
     axRunning       : ARRAY[1..3] OF BOOL;
     iDuty           : INT := 2;
@@ -30,6 +31,8 @@ VAR
     iIdx            : INT;
     iCount          : INT;
     iAvail          : INT;
+    iHealthy        : INT;
+    xUse            : BOOL;
     iNeeded         : INT;
     xAnyRunning     : BOOL;
 END_VAR
@@ -54,16 +57,26 @@ IF xRecovery OR xAlmColdAisle THEN
     iNeeded := 3;
 END_IF
 
+(* A degraded unit blows warm air into the cold aisle. It is dropped only while enough
+   healthy units remain, so a chilled water failure never stops the whole group *)
+iHealthy := 0;
+FOR i := 1 TO 3 DO
+    IF axAvailable[i] AND NOT axDegraded[i] THEN
+        iHealthy := iHealthy + 1;
+    END_IF
+END_FOR
+
 iCount := 0;
 iAvail := 0;
 xAnyRunning := FALSE;
 FOR i := 0 TO 2 DO
     iIdx := (iLead - 1 + i) MOD 3 + 1;
-    axRun[iIdx] := axAvailable[iIdx] AND (iCount < iNeeded);
+    xUse := axAvailable[iIdx] AND (NOT axDegraded[iIdx] OR (iHealthy < iDuty));
+    axRun[iIdx] := xUse AND (iCount < iNeeded);
     IF axRun[iIdx] THEN
         iCount := iCount + 1;
     END_IF
-    IF axAvailable[iIdx] THEN
+    IF axAvailable[iIdx] AND NOT axDegraded[iIdx] THEN
         iAvail := iAvail + 1;
     END_IF
     xAnyRunning := xAnyRunning OR axRunning[iIdx];

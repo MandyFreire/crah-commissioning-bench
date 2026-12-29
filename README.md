@@ -1,5 +1,7 @@
 # CRAH commissioning bench: levels 1 to 5
 
+**Primeira vez por aqui?** Comece pelo [COMECE_AQUI.md](COMECE_AQUI.md). Em 10 minutos, só com Python, você derruba a energia de um data center simulado e vê o que acontece. *(First time here? This step-by-step guide is in Portuguese.)*
+
 Commissioning scripts for a group of three data centre CRAHs, run against real PLC code and a simulated data hall. The main case is a loss of utility power: fans stop, the generator starts, the units restart in sequence and the room must stay within limits.
 
 ![Cold aisle and fan speed during a utility loss](results/run-02/L5-01.png)
